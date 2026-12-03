@@ -40,9 +40,6 @@ a:focus-visible{outline:2px solid var(--cian);outline-offset:6px}
 .cotas path{fill:none;stroke:#fff;stroke-width:1.3}
 .cotas text{fill:#fff;font-size:20px;letter-spacing:-.02em}
 
-.s7 .cotas text{font-size:28.8px}
-.s7 .cotas path{stroke-width:1.9}
-
 /* La portada se ve completa al cargar: ahí 1.0 = maqueta y crece desde la orilla izquierda */
 .s1 .fit{transform:none}
 .s1 .zoom{transform-origin:21.2% 50%;transform:none}
@@ -123,9 +120,12 @@ sup{font-size:.62em;line-height:0;vertical-align:.45em}
 .ahorro b{display:block;font-weight:600;font-size:calc(47*var(--u));line-height:calc(37*var(--u));letter-spacing:-.02em;color:var(--cian)}
 .t5 td{font-size:calc(26*var(--u));padding-left:calc(30*var(--u))}
 
+@media (min-width:1025px){.solo-mov{display:none}}
+
 /* ---------- Móvil y tableta: todo apilado ---------- */
 @media (max-width:1024px){
   :root{--max:1.05}
+  .solo-esc{display:none}
   .lam{height:auto;padding:64px 24px}
   .at{position:static;width:auto}
   .txt{position:relative;z-index:3}
@@ -212,8 +212,6 @@ sup{font-size:.62em;line-height:0;vertical-align:.45em}
   .te tbody td::before{content:attr(data-l);display:block;font-weight:400;font-size:13px;color:rgba(255,255,255,.75)}
   .alcance{font-size:13.5px;line-height:1.5;letter-spacing:0;text-align:left;margin-top:26px;overflow-wrap:anywhere}
   .cotas text{font-size:34px}
-  .s7 .cotas text{font-size:46px}
-  .s7 .plx{max-width:310px}
   .s6{display:flex;flex-direction:column}
   .s6 .txt{display:contents}
   .s6 .titulo{order:-1}
