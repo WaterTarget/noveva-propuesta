@@ -1,5 +1,5 @@
 /* Movimiento de la propuesta. Si GSAP no carga o la persona pide menos movimiento,
-   la página queda quieta en su estado final (definido en styles.css). */
+   la página conserva su estado final (definido en styles.css). */
 (function () {
   if (!window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
@@ -16,9 +16,11 @@
     var api = { p: 0 };
     api.pintar = function () {
       if (!listo) return;
-      var i = Math.round(api.p * (n - 1));
-      if (i === actual) return;
-      actual = i;
+      var i = Math.round(api.p * (n - 1)), m = -1;
+      // Si ese cuadro aún no carga (o falló), usa el más cercano que sí esté.
+      for (var q = 0; q < n && m < 0; q++) m = cuadros[i - q] ? i - q : cuadros[i + q] ? i + q : -1;
+      if (m < 0 || m === actual) return;
+      i = actual = m;
       cx.clearRect(0, 0, canvas.width, canvas.height);
       if (base) {
         cx.drawImage(base, 0, 0, canvas.width, canvas.height);
@@ -28,21 +30,29 @@
     };
     function cargar(src) {
       return new Promise(function (ok, mal) {
-        var im = new Image(); im.onload = function () { ok(im); }; im.onerror = mal; im.src = dir + src;
+        var im = new Image(), otra = true;
+        im.onload = function () { ok(im); };
+        im.onerror = function (e) { // un segundo intento
+          if (!otra) return mal(e);
+          otra = false; setTimeout(function () { im.src = dir + src + '?2'; }, 1500);
+        };
+        im.src = dir + src;
       });
     }
     var vivo = true;
     var io = new IntersectionObserver(function (e) {
       if (!e.some(function (x) { return x.isIntersecting; })) return;
       io.disconnect();
-      var lista = [conBase ? cargar('base.webp') : null];
-      for (var i = 0; i < n; i++) lista.push(cargar((i < 10 ? '0' : '') + i + '.webp'));
-      Promise.all(lista).then(function (r) {
-        if (!vivo) return;
-        base = r[0]; cuadros = r.slice(1); listo = true;
+      var mostrar = function () {
+        if (!vivo || (conBase && !base)) return;
+        if (!listo) { if (!cuadros.some(Boolean)) return; listo = true; }
         api.pintar();
         canvas.parentNode.classList.add('con-seq');
-      }).catch(function () { /* queda la foto fija */ });
+      };
+      if (conBase) cargar('base.webp').then(function (im) { base = im; mostrar(); }).catch(function () {});
+      for (var i = 0; i < n; i++) (function (j) {
+        cargar((j < 10 ? '0' : '') + j + '.webp').then(function (im) { cuadros[j] = im; mostrar(); }).catch(function () {});
+      })(i);
     }, { rootMargin: '200% 0px' });
     io.observe(canvas);
     api.fin = function () { vivo = false; io.disconnect(); canvas.parentNode.classList.remove('con-seq'); };
@@ -53,13 +63,27 @@
 
   mm.add({
     escritorio: '(min-width: 1025px) and (prefers-reduced-motion: no-preference)',
-    movil: '(max-width: 1024px) and (prefers-reduced-motion: no-preference)'
+    movil: '(max-width: 1024px) and (prefers-reduced-motion: no-preference)',
+    quieto: '(prefers-reduced-motion: reduce)'
   }, function (ctx) {
     var movil = ctx.conditions.movil;
     var DESDE = movil ? 0.85 : 0.7;   // escala inicial
     var HASTA = movil ? 1.05 : 1.2;   // escala final (igual que --max en el CSS)
     var limpiar = [];
+    var PASO = { start: 'center 92%', end: 'center 28%' }; // tramo de scroll de cada secuencia en móvil
     var RETRASO = movil ? 0.05 : 0.2; // 0.2 = la imagen avanza al 80% del scroll
+
+    /* Con "reducir movimiento": sin zoom, parallax ni sección fija. Solo avanzan los cuadros
+       con el propio scroll de la persona. */
+    if (ctx.conditions.quieto) {
+      gsap.utils.toArray('.plx .seq').forEach(function (canvas) {
+        var plx = canvas.closest('.plx'), seq = secuencia(canvas, window.innerWidth <= 1024);
+        limpiar.push(seq.fin);
+        gsap.to(seq, { p: 1, ease: 'none', onUpdate: seq.pintar,
+          scrollTrigger: { trigger: plx, start: PASO.start, end: PASO.end, scrub: true } });
+      });
+      return function () { limpiar.forEach(function (f) { f(); }); };
+    }
 
     gsap.utils.toArray('.plx').forEach(function (plx) {
       var zoom = plx.querySelector('.zoom');
@@ -120,7 +144,7 @@
         limpiar.push(seq.fin);
         var tl = gsap.timeline({
           scrollTrigger: movil
-            ? { trigger: plx, start: 'center 76%', end: 'center 40%', scrub: 0.4 }
+            ? { trigger: plx, start: PASO.start, end: PASO.end, scrub: 0.4 }
             : !fija ? { trigger: lam, start: 'top 80%', end: 'bottom 10%', scrub: 0.4 }
             : { trigger: lam, start: 'center center', end: '+=' + PIN, pin: true, anticipatePin: 1, scrub: 0.4 }
         });
