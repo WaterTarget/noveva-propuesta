@@ -34,9 +34,9 @@
         im.onload = function () { ok(im); };
         im.onerror = function (e) { // un segundo intento
           if (!otra) return mal(e);
-          otra = false; setTimeout(function () { im.src = dir + src + '?v=4b'; }, 1500);
+          otra = false; setTimeout(function () { im.src = dir + src + '?v=5b'; }, 1500);
         };
-        im.src = dir + src + '?v=4';
+        im.src = dir + src + '?v=5';
       });
     }
     var vivo = true;
