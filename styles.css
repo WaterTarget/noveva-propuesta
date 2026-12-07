@@ -2,6 +2,7 @@
    En escritorio cada sección es una lámina de 1920×1080: 1 unidad de la maqueta = 1 × --u.
    Las posiciones (--x, --y, --w, --h) son coordenadas de la lámina original. */
 :root{
+  color-scheme:only light; /* que el modo oscuro del navegador no oscurezca la franja blanca */
   --u:calc(100vw / 1920);
   --cian:#29bbff;          /* color exacto del diseño */
   --marino:#02132e;        /* esquina oscura del fondo */
