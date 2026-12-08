@@ -34,9 +34,9 @@
         im.onload = function () { ok(im); };
         im.onerror = function (e) { // un segundo intento
           if (!otra) return mal(e);
-          otra = false; setTimeout(function () { im.src = dir + src + '?v=8b'; }, 1500);
+          otra = false; setTimeout(function () { im.src = dir + src + '?v=9b'; }, 1500);
         };
-        im.src = dir + src + '?v=8';
+        im.src = dir + src + '?v=9';
       });
     }
     var vivo = true;
@@ -97,22 +97,45 @@
       // En móvil se mide sobre la propia imagen, para que no alcance los textos vecinos.
       var eje = movil ? plx : lam;
       var rango = function () { return (window.innerHeight + eje.offsetHeight) * RETRASO / 2; };
+      /* Espacio libre arriba y abajo de la imagen dentro de su lámina: el parallax nunca la
+         saca de la sección (así no la corta el borde de la lámina siguiente). */
+      var hueco = function () {
+        var el = plx.querySelector('.fit>img:not(.fija),.fit>.seq') || plx, top = 0, n = el;
+        while (n && n !== lam) { top += n.offsetTop; n = n.offsetParent; }
+        return { arriba: Math.max(0, top), abajo: Math.max(0, lam.offsetHeight - top - el.offsetHeight) };
+      };
+      // v de -1 a 1 → desplazamiento limitado por el hueco de cada lado.
+      var desplazar = function (v) {
+        var r = rango(), h = hueco();
+        gsap.set(plx, { y: v < 0 ? v * Math.min(r, h.arriba) : v * Math.min(r, h.abajo) });
+      };
       if (portada) {
-        gsap.fromTo(plx, { y: 0 }, {
-          y: function () { return lam.offsetHeight * RETRASO; }, ease: 'none',
-          scrollTrigger: { trigger: lam, start: 'top top', end: 'bottom top', scrub: true, invalidateOnRefresh: true }
+        ScrollTrigger.create({
+          trigger: lam, start: 'top top', end: 'bottom top', invalidateOnRefresh: true,
+          onUpdate: function (st) {
+            gsap.set(plx, { y: Math.min(lam.offsetHeight * RETRASO * st.progress, movil ? 1e9 : hueco().abajo) });
+          }
         });
       } else if (fija) {
         // Se arma más abajo, junto con la sección fija.
       } else {
-        gsap.fromTo(plx, { y: function () { return -rango(); } }, {
-          y: function () { return rango(); }, ease: 'none',
-          scrollTrigger: {
-            trigger: lam, scrub: true, invalidateOnRefresh: true,
-            start: function () { return 'top+=' + (movil ? plx.offsetTop : 0) + ' bottom'; },
-            end: function () { return '+=' + (window.innerHeight + eje.offsetHeight); }
-          }
-        });
+        if (movil) {
+          gsap.fromTo(plx, { y: function () { return -rango(); } }, {
+            y: function () { return rango(); }, ease: 'none',
+            scrollTrigger: {
+              trigger: lam, scrub: true, invalidateOnRefresh: true,
+              start: function () { return 'top+=' + plx.offsetTop + ' bottom'; },
+              end: function () { return '+=' + (window.innerHeight + eje.offsetHeight); }
+            }
+          });
+        } else {
+          var paso = function (st) { desplazar(st.progress * 2 - 1); };
+          ScrollTrigger.create({
+            trigger: lam, start: 'top bottom', invalidateOnRefresh: true,
+            end: function () { return '+=' + (window.innerHeight + lam.offsetHeight); },
+            onUpdate: paso, onRefresh: paso
+          });
+        }
       }
 
       /* Escala y opacidad a lo largo de 600 px, reversible. */
@@ -158,7 +181,7 @@
           var mover = function (st) {
             var d = st.scroll() - st.start, m = mitad();
             if (d > m) d = Math.max(m, d - PIN);
-            gsap.set(plx, { y: gsap.utils.clamp(-1, 1, (d - m) / m) * rango() });
+            desplazar(gsap.utils.clamp(-1, 1, (d - m) / m));
           };
           ScrollTrigger.create({
             trigger: lam, start: 'top bottom', end: function () { return '+=' + (2 * mitad() + PIN); },
