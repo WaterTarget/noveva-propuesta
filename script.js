@@ -8,7 +8,7 @@
      Mientras no terminan de cargar (o si fallan) se ve la foto fija. */
   function secuencia(canvas, movil) {
     var d = canvas.dataset, n = +(movil ? d.nm : d.n), k = +(movil ? d.sm : d.sd);
-    var dir = 'assets/seq-' + d.seq + '/' + (movil ? 'm/' : ''), conBase = 'base' in d, recorte = d.seq === '450';
+    var dir = (document.documentElement.dataset.raiz || '') + 'assets/seq-' + d.seq + '/' + (movil ? 'm/' : ''), conBase = 'base' in d, recorte = d.seq === '450';
     var rec = d.rect.split(',').map(function (v) { return v * k; });
     if (!d.w) { d.w = canvas.width; d.h = canvas.height; }
     var cuadros = [], base, listo = false, actual = -1, cx = canvas.getContext('2d');

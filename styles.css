@@ -117,6 +117,7 @@ sup{font-size:.62em;line-height:0;vertical-align:.45em}
 .te tbody tr:nth-child(odd){background:rgba(190,195,205,.27)}
 .te tbody tr:nth-child(even){background:rgba(0,20,60,.3)}
 .mod{display:none}
+.te9 thead th{white-space:normal;line-height:1.12;padding:0 6px}
 .ahorro{text-align:center;font-weight:600;font-size:calc(23.5*var(--u));line-height:calc(38*var(--u));letter-spacing:-.018em;white-space:nowrap}
 .ahorro b{display:block;font-weight:600;font-size:calc(47*var(--u));line-height:calc(37*var(--u));letter-spacing:-.02em;color:var(--cian)}
 .t5 td{font-size:calc(26*var(--u));padding-left:calc(30*var(--u))}
